@@ -618,12 +618,21 @@ in
     # Soul owns most agent config (model, discord, MCP, …). Upstream deep-merges
     # `settings` into config.yaml on activation (Nix keys win; soul keys preserved).
     # We only declare A2A platform enable here; peers/tokens land via hermes-a2a-config.
-    settings = lib.mkIf cfg.a2a.enable {
-      gateway.platforms.a2a = {
-        enabled = true;
-        extra.port = cfg.a2a.port;
+    settings =
+      {
+        # Provider advertises a 1M window; with the default 0.5 threshold that
+        # meant compaction only around 500k tokens and live chat sessions sat
+        # near 200k, re-reading everything each turn. Cap the notional window
+        # and compress at 40% so the trigger lands near 105k tokens.
+        model.context_length = 262144;
+        compression.threshold = 0.4;
+      }
+      // lib.optionalAttrs cfg.a2a.enable {
+        gateway.platforms.a2a = {
+          enabled = true;
+          extra.port = cfg.a2a.port;
+        };
       };
-    };
     # Non-secret A2A bind/name/url → $HERMES_HOME/.env (merged with age secrets).
     environment = lib.mkIf cfg.a2a.enable (
       {
