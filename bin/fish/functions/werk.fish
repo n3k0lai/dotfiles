@@ -53,8 +53,9 @@ function werk
 
     echo "logging into $target"
 
+    # Clipboard off: rdpclip on the work PC leaked 70+ GB of commit via clipboard redirection.
     set -l clip_opts \
-        +clipboard \
+        -clipboard \
         /kbd:remap:0x5B=0x0,remap:0x5C=0x0 \
         /cert:ignore \
         +home-drive \
