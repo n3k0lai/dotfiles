@@ -33,6 +33,24 @@ Test before placing anything: *does it need his screen, the game, or his logged-
 
 A nightly timer writes `artemis-YYYYMMDD.tar.zst` of law, legal and manuals to `/mnt/svalbard/backups/artemis` (14 kept). Svalbard is NTFS, so it is only a backup target. Markdown copies stay in the vault (`Projects/artemis/...`) as before. No GitHub mirror of anything sensitive and no China-hosted service.
 
+## DeepSeek interns (rook.nix, isolated user)
+
+`modules/servers/intern-ds.nix` runs the DeepSeek ("Chinese") interns on rook.nix as the unprivileged system
+user `intern-ds` (home `/var/lib/intern-ds` on the NVMe; no sudo, never in `artemis-law`, no shell login).
+They only do fun projects and must never read Artemis work or know the work server exists:
+
+- `intern-ds-runner.service` (hardened: `ProtectSystem=strict`, `ProtectHome`, `PrivateTmp`, no `/var/lib/artemis`,
+  `/var/lib/hermes`, `/mnt`, ...) may only use the LAN NIC (`RestrictNetworkInterfaces`, so no tun0 work VPN and no
+  tailscale0) and never a private or loopback range. Each job runs in a bubblewrap sandbox that mounts only the
+  toolchain's nix-store closure and a synthetic `/etc` (no host names, no resolv.conf search domains, no ssh config).
+- Their only secret is `deepseek_api_key` (agenix, `intern-ds` 0400). No GitHub credential on rook: Ene compiles
+  each issue into a scratch clone on her box (`bin/ds-rook feed`), ships it over `ssh -J ene`, and fetches the
+  interns' local `ds/*` branches back (`bin/ds-rook collect`) to push with her own credentials.
+- `grokbot-rook` is in group `intern-ds` (read state, feed jobs, fetch branches) and may start/stop the service.
+- `intern-ds-runner` does not start at boot until `modules.servers.intern-ds.autoStart = true` (cutover from the box).
+
+Claude interns run in their Windows container only (Werk's domain; details pending).
+
 ## Rebuilding rook.nix
 
 The checkout on rook is `/home/nicho/dotfiles` (not `~/Code/nix`). After pulling, rebuild as nicho with `--sudo`, not by prefixing `sudo`. A bare `sudo nixos-rebuild` makes the build run as root, which then tries to fetch the private `dotfiles-private` flake input with no key.

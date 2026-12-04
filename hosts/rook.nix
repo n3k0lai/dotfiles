@@ -51,6 +51,7 @@ in
     ../modules/servers/proton.nix
     # Artemis legal-code archive + guns MCP storage (docs/host-placement.md).
     ../modules/servers/artemis-law.nix
+    ../modules/servers/intern-ds.nix
   ] ++ lib.optional (builtins.pathExists ./rook-local.nix) ./rook-local.nix;
 
   networking.hostName = "rook";
@@ -246,11 +247,16 @@ in
     ];
     # artemis-law: read/write the Artemis legal archive in /var/lib/artemis.
     extraGroups = [ "systemd-journal" "artemis-law" ];
+    # (the intern-ds group membership is granted by modules.servers.intern-ds.feedGroupMembers)
     sudoCommands =
       map (verb: "/run/current-system/sw/bin/systemctl ${verb} home-assistant.service")
         [ "status" "restart" ]
       ++ map (verb: "/run/current-system/sw/bin/systemctl ${verb} octoprint.service")
-        [ "status" "restart" ];
+        [ "status" "restart" ]
+      # DeepSeek interns runner (isolated intern-ds user): start/stop for cutover and kill switch.
+      ++ map (verb: "/run/current-system/sw/bin/systemctl ${verb} intern-ds-runner.service")
+        [ "status" "start" "stop" "restart" ]
+      ++ [ "/run/current-system/sw/bin/systemctl start intern-ds-balance.service" ];
   };
 
   services.fail2ban = {
@@ -283,6 +289,10 @@ in
   # Artemis legal-code archive (law, triage notes, bulk PDFs, guns MCP code and
   # index). Durable data lives here, not on kiss.nix. docs/host-placement.md.
   modules.servers.artemis-law.enable = true;
+
+  # DeepSeek interns: isolated unprivileged user, LAN-NIC-only, no work/Artemis
+  # access. docs/host-placement.md, soul skills/intern (butler rule).
+  modules.servers.intern-ds.enable = true;
 
   # === HOME AUTOMATION (primary HA + Matter fabric) ===
   # UI: Tailscale-only (8123 not opened on LAN). MQTT :1883 for edge nodes (pati0).
