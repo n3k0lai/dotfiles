@@ -5,10 +5,13 @@ Rule from Nicholai (2026-12-04). Applies to dotfiles, vault, soul, every bot, an
 | Host | Role | Put here |
 |---|---|---|
 | **rook.nix** | Physically accessible, always-on, headless server. Can run bigger programs. Large storage (NVMe 226G, Svalbard RAID 3.7T). Less always-on than ene.nix but held to higher security standards. | Durable archives and sensitive data (legal code, vault-state, backups), heavy or long jobs (interns, indexers, builds), Forgejo, Proton Bridge, Home Assistant. |
-| **ene.nix** | Edge-network reachable VPS (2 vCPU, ~4 GB RAM, ~77 GB disk). The most public host and the most reliable. Moderate storage. | The default for API endpoints and any always-on or on-the-go service: webhooks, small HTTP APIs, Matrix, Caddy, F-Droid repo. Keep it light; it is not a data or compute host. |
+| **ene.nix** | Edge-network reachable VPS (2 vCPU, 3.8 GB RAM, ~77 GB disk). The most public host and the most reliable. Moderate storage. Major services already on it: the web host, the Minecraft server, the Hermes server, and the API gateway. | The default for API endpoints and any always-on or on-the-go service. Anything that needs to be pinged or reached over a public endpoint goes behind [api.comfy.sh](https://api.comfy.sh) (the API gateway); Nicholai calls it a perfect dumping ground for that kind of work. New work has to fit alongside those four services, so keep it light; it is not a data or compute host. |
 | **kiss.nix** | Gaming desktop. For things he has to see right now and client tools that need a UI (the game, Obsidian app, Firefox session, Hyprland). Its CPU and GPU are his, not a compute farm. | The WoW client, Drawer in-game tooling and installs, Obsidian app and its Sync, anything needing a GUI session. |
 
 Test before placing anything: *does it need his screen, the game, or his logged-in apps right now?* If no, it does not go on kiss.nix. Does it need to be reachable from the internet or his phone? ene.nix. Is it data worth keeping or work that can run for hours? rook.nix.
+
+**Browser automation:** use Ene's own box browser first; it is already the always-on cloud path. Use headless ene.nix only for scheduled scraping that has to run as an always-on service there, and keep those jobs headless and light so they fit alongside the four major services. Fall back to kiss.nix only when web authentication is the problem (his signed-in Firefox session, for example YouTube cookies). If the box browser already covers it, ene.nix is redundant for that job.
+
 
 ## Bot access today
 
