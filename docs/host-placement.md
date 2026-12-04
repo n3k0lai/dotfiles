@@ -41,7 +41,9 @@ They only do fun projects and must never read Artemis work or know the work serv
 
 - `intern-ds-runner.service` (hardened: `ProtectSystem=strict`, `ProtectHome`, `PrivateTmp`, no `/var/lib/artemis`,
   `/var/lib/hermes`, `/mnt`, ...) may only use the LAN NIC (`RestrictNetworkInterfaces`, so no tun0 work VPN and no
-  tailscale0) and never a private or loopback range. Each job runs in a bubblewrap sandbox that mounts only the
+  tailscale0) and never a private range. Each job runs in a bubblewrap sandbox with its own loopback-only network
+  namespace (it sees no host interfaces, routes or sockets) whose only way out is the runner's allow-list proxy to
+  api.deepseek.com, mounts only the
   toolchain's nix-store closure and a synthetic `/etc` (no host names, no resolv.conf search domains, no ssh config).
 - Their only secret is `deepseek_api_key` (agenix, `intern-ds` 0400). No GitHub credential on rook: Ene compiles
   each issue into a scratch clone on her box (`bin/ds-rook feed`), ships it over `ssh -J ene`, and fetches the
@@ -49,7 +51,7 @@ They only do fun projects and must never read Artemis work or know the work serv
 - `grokbot-rook` is in group `intern-ds` (read state, feed jobs, fetch branches) and may start/stop the service.
 - `intern-ds-runner` does not start at boot until `modules.servers.intern-ds.autoStart = true` (cutover from the box).
 
-Claude interns run in their Windows container only (Werk's domain; details pending).
+Claude interns are Werk's, driven through his `cc_drive --fun` mode on his Windows machine (no MCPs, cwd locked under `C:\Users\Krano\fun\`, yield exit 3, `--status`); they never run on rook.nix.
 
 ## Rebuilding rook.nix
 

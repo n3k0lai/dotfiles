@@ -140,6 +140,8 @@ in
         INTERNS_SANDBOX_TOOLENV = "${toolenv}";
         INTERNS_SANDBOX_STORE_PATHS = "${closure}/store-paths";
         INTERNS_SANDBOX_DNS = concatStringsSep "," cfg.sandboxDns;
+        INTERNS_SANDBOX_NET = "proxy";
+        PYTHONDONTWRITEBYTECODE = "1"; # code/ is deployed by grokbot-rook; stray intern-ds bytecode would block redeploys
       };
       serviceConfig = {
         User = cfg.user;
@@ -165,12 +167,17 @@ in
         LockPersonality = true;
         RestrictRealtime = true;
         SystemCallArchitectures = "native";
-        RestrictAddressFamilies = [ "AF_UNIX" "AF_INET" "AF_INET6" ];
-        # Network: LAN NIC only (no tun0 = work VPN, no tailscale0), and never a private/loopback range.
-        RestrictNetworkInterfaces = [ cfg.networkInterface ];
+        # AF_NETLINK: bubblewrap brings up loopback in the sandbox's own network namespace
+        RestrictAddressFamilies = [ "AF_UNIX" "AF_INET" "AF_INET6" "AF_NETLINK" ];
+        # Network: LAN NIC only (no tun0 = work VPN, no tailscale0), and never a private range. The harness itself
+        # runs in a loopback-only network namespace and reaches api.deepseek.com only through the runner's
+        # allow-list proxy (soul interns/netproxy.py); `lo` and 127/8 stay open because that sandbox loopback
+        # (bridge to the proxy) is inside it. The cgroup filters apply in every netns.
+        RestrictNetworkInterfaces = [ "lo" cfg.networkInterface ];
+        IPAddressAllow = [ "127.0.0.0/8" "::1/128" ];
         IPAddressDeny = [
-          "127.0.0.0/8" "10.0.0.0/8" "172.16.0.0/12" "192.168.0.0/16" "100.64.0.0/10"
-          "169.254.0.0/16" "::1/128" "fc00::/7" "fe80::/10"
+          "10.0.0.0/8" "172.16.0.0/12" "192.168.0.0/16" "100.64.0.0/10"
+          "169.254.0.0/16" "fc00::/7" "fe80::/10"
         ];
         # keep a runaway job from starving rook's services
         Nice = 10;
