@@ -18,7 +18,8 @@
 #   .grok/bin/grok harness binary (static), deployed by Ene
 #   state/         runner state: deepseek/{scratch,runtime.key,spend.csv}, jobs/, ...
 #   spool/         backlog.toml written by Ene's feeder
-# Group intern-ds (read-only on state/, rw on spool/ scratch/ code/) is for
+# Group intern-ds (grokbot-rook: rw on state/ spool/ scratch/ code/ so Ene can import history and feed jobs;
+# the sandbox never sees any of it) is for
 # grokbot-rook (Ene), who monitors, feeds and fetches branches over ssh.
 { config, lib, pkgs, ... }:
 
@@ -117,8 +118,9 @@ in
       "d ${d}/.grok/bin          2770 ${cfg.user} ${cfg.user} -"
       "d ${d}/code               2770 ${cfg.user} ${cfg.user} -"
       "d ${d}/spool              2770 ${cfg.user} ${cfg.user} -"
-      "d ${d}/state              2750 ${cfg.user} ${cfg.user} -"
-      "d ${d}/state/deepseek     2750 ${cfg.user} ${cfg.user} -"
+      "d ${d}/state              2770 ${cfg.user} ${cfg.user} -"
+      "d ${d}/state/deepseek     2770 ${cfg.user} ${cfg.user} -"
+      "d ${d}/state/jobs         2770 ${cfg.user} ${cfg.user} -"
       "d ${d}/state/deepseek/scratch 2770 ${cfg.user} ${cfg.user} -"
     ];
 
