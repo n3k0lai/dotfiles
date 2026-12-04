@@ -48,6 +48,8 @@ in
     ../modules/servers/build-server.nix
     # Proton Mail Bridge (localhost IMAP/SMTP). See docs/rook-proton-bridge.md.
     ../modules/servers/proton.nix
+    # Artemis legal-code archive + guns MCP storage (docs/host-placement.md).
+    ../modules/servers/artemis-law.nix
   ] ++ lib.optional (builtins.pathExists ./rook-local.nix) ./rook-local.nix;
 
   networking.hostName = "rook";
@@ -241,7 +243,8 @@ in
     authorizedKeys = [
       "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGOBtiJY17+vZAlc7rtN98XZaBWX2oBjxv+0MWWbPJhr grokbot-rook@box"
     ];
-    extraGroups = [ "systemd-journal" ];
+    # artemis-law: read/write the Artemis legal archive in /var/lib/artemis.
+    extraGroups = [ "systemd-journal" "artemis-law" ];
     sudoCommands =
       map (verb: "/run/current-system/sw/bin/systemctl ${verb} home-assistant.service")
         [ "status" "restart" ]
@@ -275,6 +278,10 @@ in
   };
 
   # CouchDB / Obsidian LiveSync removed 2026-07-28 — vault uses paid Obsidian Sync (ob).
+
+  # Artemis legal-code archive (law, triage notes, bulk PDFs, guns MCP code and
+  # index). Durable data lives here, not on kiss.nix. docs/host-placement.md.
+  modules.servers.artemis-law.enable = true;
 
   # === HOME AUTOMATION (primary HA + Matter fabric) ===
   # UI: Tailscale-only (8123 not opened on LAN). MQTT :1883 for edge nodes (pati0).
