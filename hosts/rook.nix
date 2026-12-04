@@ -1,9 +1,10 @@
 # NixOS host: rook
 # Personal infrastructure box. Tailscale-only access.
 #
-# Boot:
-#   1. sudo nixos-rebuild switch --flake ~/Code/nix#rook
-#   2. sudo tailscale up
+# Rebuild (as nicho; the flake lives at /home/nicho/dotfiles, not ~/Code/nix):
+#   git pull --ff-only && nixos-rebuild switch --flake .#rook --sudo
+# Use --sudo, not a leading sudo: root cannot fetch the private
+# dotfiles-private input (no key). Needs Nicholai's go-ahead.
 { config, pkgs, lib, privateHosts ? {}, ... }:
 
 let
