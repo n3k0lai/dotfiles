@@ -29,3 +29,15 @@ Test before placing anything: *does it need his screen, the game, or his logged-
 ```
 
 A nightly timer writes `artemis-YYYYMMDD.tar.zst` of law, legal and manuals to `/mnt/svalbard/backups/artemis` (14 kept). Svalbard is NTFS, so it is only a backup target. Markdown copies stay in the vault (`Projects/artemis/...`) as before. No GitHub mirror of anything sensitive and no China-hosted service.
+
+## Rebuilding rook.nix
+
+The checkout on rook is `/home/nicho/dotfiles` (not `~/Code/nix`). After pulling, rebuild as nicho with `--sudo`, not by prefixing `sudo`. A bare `sudo nixos-rebuild` makes the build run as root, which then tries to fetch the private `dotfiles-private` flake input with no key.
+
+```
+cd /home/nicho/dotfiles
+git pull --ff-only
+nixos-rebuild switch --flake .#rook --sudo
+```
+
+Do not run this without Nicholai's go-ahead.
