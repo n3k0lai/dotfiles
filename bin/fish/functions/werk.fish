@@ -57,12 +57,18 @@ function werk
     set -l clip_opts \
         -clipboard \
         /kbd:remap:0x5B=0x0,remap:0x5C=0x0 \
-        /cert:ignore \
+        /cert:tofu \
         +home-drive \
         /dynamic-resolution \
         /smartcard \
-        /audio-mode:0 \
-        /microphone
+        /audio-mode:2
+    # Audio: /audio-mode:2 is "none", so the client never opens the playback
+    # channel. /microphone is gone for the same reason: both load FreeRDP's
+    # pulse backend, and pipewire-pulse on kiss has been refusing new clients
+    # ("too many client application connections"), which makes xfreerdp abort
+    # with Assertion 'c' failed at ../src/pulse/context.c:1087.
+    # Cert: tofu trusts the work PC on first connect and refuses it later if
+    # the certificate changes.
 
     # Seed /w /h from the focused monitor so the first framebuffer is not
     # the Windows login-dialog size (that is what letterboxes the tile).
@@ -77,14 +83,21 @@ function werk
         set mon_h $dims[2]
     end
 
+    set -l size_opts
     switch "$cmd"
         case -l
-            xfreerdp /w:2560 /h:1440 /u:$WORK_USR /p:$WORK_PWD /v:$target /title:werk-fullscreen $clip_opts &
+            set size_opts /w:2560 /h:1440 /title:werk-fullscreen
         case -s
-            xfreerdp /w:1920 /h:1080 /u:$WORK_USR /p:$WORK_PWD /v:$target /title:werk-small $clip_opts &
+            set size_opts /w:1920 /h:1080 /title:werk-small
         case "*"
-            xfreerdp /w:$mon_w /h:$mon_h /u:$WORK_USR /p:$WORK_PWD /v:$target /title:werk-tiled $clip_opts &
+            set size_opts /w:$mon_w /h:$mon_h /title:werk-tiled
     end
+
+    # Credentials go to xfreerdp over stdin, one argument per line, so the
+    # password never shows up in the process list the way /p:$WORK_PWD did.
+    # /args-from is used instead of /from-stdin because /from-stdin still
+    # prompts for a missing domain and would eat the password line.
+    printf '%s\n' $size_opts /u:$WORK_USR "/p:$WORK_PWD" /v:$target $clip_opts | xfreerdp /args-from:stdin &
 
     disown
     # Login modal keeps the small size; nudge after map + after desktop
