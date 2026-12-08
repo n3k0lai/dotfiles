@@ -1,5 +1,6 @@
-# Windows RDP wrapper — uses xfreerdp (XWayland).
-# Hyprland window rules in hyprland.conf match on /title: strings.
+# Windows RDP wrapper, uses sdl-freerdp (SDL3, native Wayland).
+# Hyprland window rules in extras-kiss.conf / extras-blade.conf match the
+# SDL window class com.freerdp.client.sdl3 plus the /title: strings.
 function werk
     set -l local_mode 0
     set -l cmd ""
@@ -57,6 +58,7 @@ function werk
     set -l clip_opts \
         -clipboard \
         /kbd:remap:0x5B=0x0,remap:0x5C=0x0 \
+        -grab-keyboard \
         /cert:tofu \
         +home-drive \
         /dynamic-resolution \
@@ -65,10 +67,15 @@ function werk
     # Audio: /audio-mode:2 is "none", so the client never opens the playback
     # channel. /microphone is gone for the same reason: both load FreeRDP's
     # pulse backend, and pipewire-pulse on kiss has been refusing new clients
-    # ("too many client application connections"), which makes xfreerdp abort
+    # ("too many client application connections"), which makes FreeRDP abort
     # with Assertion 'c' failed at ../src/pulse/context.c:1087.
     # Cert: tofu trusts the work PC on first connect and refuses it later if
     # the certificate changes.
+    # Keyboard: sdl-freerdp grabs the keyboard when the mouse enters the window
+    # (FreeRDP_GrabKeyboard defaults to true), which uses the Wayland
+    # shortcuts-inhibit protocol and swallows Hyprland's Super binds.
+    # -grab-keyboard turns that grab off so Super stays with Hyprland. The
+    # /kbd:remap above still drops the Windows keys if they reach the client.
 
     # Seed /w /h from the focused monitor so the first framebuffer is not
     # the Windows login-dialog size (that is what letterboxes the tile).
@@ -93,11 +100,11 @@ function werk
             set size_opts /w:$mon_w /h:$mon_h /title:werk-tiled
     end
 
-    # Credentials go to xfreerdp over stdin, one argument per line, so the
+    # Credentials go to sdl-freerdp over stdin, one argument per line, so the
     # password never shows up in the process list the way /p:$WORK_PWD did.
     # /args-from is used instead of /from-stdin because /from-stdin still
     # prompts for a missing domain and would eat the password line.
-    printf '%s\n' $size_opts /u:$WORK_USR "/p:$WORK_PWD" /v:$target $clip_opts | xfreerdp /args-from:stdin &
+    printf '%s\n' $size_opts /u:$WORK_USR "/p:$WORK_PWD" /v:$target $clip_opts | sdl-freerdp /args-from:stdin &
 
     disown
     # Login modal keeps the small size; nudge after map + after desktop
@@ -132,7 +139,10 @@ function __werk_reflow_loop
 end
 
 function __werk_pids
-    pgrep -f '/title:werk-' 2>/dev/null
+    # Since the args go in over stdin, the /title:werk-* string is no longer in
+    # the process cmdline; the cmdline is just "sdl-freerdp /args-from:stdin".
+    # Anchored so a shell or editor whose cmdline merely mentions it is skipped.
+    pgrep -f -- '^(sdl-|x)?freerdp /args-from:stdin$' 2>/dev/null
 end
 
 function __werk_kill --argument-names quiet
@@ -150,7 +160,7 @@ function __werk_kill --argument-names quiet
     hyprctl clients -j 2>/dev/null | python3 -c "
 import json, subprocess, sys
 for c in json.load(sys.stdin):
-    if c.get('class') in ('sdl-freerdp', 'xfreerdp'):
+    if c.get('class') in ('com.freerdp.client.sdl3', 'sdl-freerdp', 'xfreerdp'):
         subprocess.run(
             ['hyprctl', 'dispatch', 'closewindow', f\"pid:{c['pid']}\"],
             stdout=subprocess.DEVNULL,

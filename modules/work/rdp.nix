@@ -9,7 +9,7 @@ with lib;
 
   config = mkIf config.modules.work.rdp.enable {
     users.users.nicho.packages = with pkgs; [
-      freerdp  # Provides xfreerdp (used by the `werk` fish function)
+      freerdp  # Provides sdl-freerdp (used by the `werk` fish function)
     ];
 
     # werk.fish sources /run/agenix/work_creds (WORK_IP / WORK_USR / WORK_PWD).
