@@ -5,12 +5,12 @@
 
 case "${1:-}" in
     start)
-        pgrep -f '/sway-audio-idle-inhibit$' >/dev/null && exit 0
+        pgrep -x sway-audio-idle >/dev/null && exit 0
         nohup sway-audio-idle-inhibit >/dev/null 2>&1 &
         disown
         ;;
     stop)
-        pkill -f '/sway-audio-idle-inhibit$' 2>/dev/null
+        pkill -x sway-audio-idle 2>/dev/null
         ;;
     *)
         echo "usage: $0 {start|stop}" >&2
