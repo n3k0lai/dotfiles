@@ -9,7 +9,6 @@
 # pins, delete ./discord-phoenix/, drop the overlay below (the fallback branch
 # already prefers nixpkgs' own copy), and keep the home.packages line.
 {
-  lib,
   pkgs,
   ...
 }:
