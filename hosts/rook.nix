@@ -369,6 +369,14 @@ in
   #   owner = "stream-bouncer";
   # };
 
+  # Proton Mail Bridge IMAP password: auto-mapped from secrets.nix (rook, nicho).
+  # Owned by grokbot-rook so agents can read Proton mail read-only over
+  # localhost:1143 without sudo.
+  age.secrets.proton_bridge_password = {
+    owner = "grokbot-rook";
+    mode = "0400";
+  };
+
   # === POSTGRES PASSWORD SECRETS (agenix) ===
   # Encrypted in repo, decrypted at runtime to /run/agenix/
   # Create with: cd ~/Code/nix && agenix -e modules/servers/secrets/<name>.age
