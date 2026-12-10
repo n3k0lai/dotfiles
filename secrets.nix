@@ -105,5 +105,5 @@ in
   #   agenix -e modules/servers/secrets/proton_bridge_password.age
   # Recipients should be rook + nicho. Do not commit a stub .age file.
   # Uncomment when the file exists:
-  # "modules/servers/secrets/proton_bridge_password.age".publicKeys = [ rook nicho ];
+  "modules/servers/secrets/proton_bridge_password.age".publicKeys = [ rook nicho ];
 }
