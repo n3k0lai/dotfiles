@@ -89,6 +89,8 @@
           ./hardware-configuration.nix
           ./configuration.nix
           ./hosts/kiss.nix
+          # Discord Phoenix from the unmerged nixpkgs PR 599792; drop once it is in nixpkgs.
+          ./modules/desktop/discord-phoenix.nix
           home-manager.nixosModules.home-manager
           agenix.nixosModules.default
           hermes-agent.nixosModules.default
