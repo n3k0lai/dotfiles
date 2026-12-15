@@ -30,8 +30,8 @@ hf = _load_script()
 
 LOCK = {
     "nodes": {
-        "root": {"inputs": {"hermes-agent": "hermes-agent", "nixpkgs": "nixpkgs"}},
-        "hermes-agent": {
+        "root": {"inputs": {"agent-runtime": "agent-runtime", "nixpkgs": "nixpkgs"}},
+        "agent-runtime": {
             "inputs": {},
             "locked": {
                 "lastModified": 1760000000,
@@ -74,7 +74,7 @@ def _write_lock(directory: Path, data: dict = LOCK) -> Path:
 def _info(**overrides) -> dict:
     info = {
         "dotfiles": "/tmp/dotfiles",
-        "input": "hermes-agent",
+        "input": "agent-runtime",
         "repo": "NousResearch/hermes-agent",
         "locked": {
             "rev": "0123456789abcdef0123456789abcdef01234567",
@@ -108,7 +108,7 @@ class LockNodeTest(unittest.TestCase):
     def test_reads_node_for_input_name(self):
         with tempfile.TemporaryDirectory() as tmp:
             dotfiles = _write_lock(Path(tmp))
-            node = hf.lock_node(dotfiles, "hermes-agent")
+            node = hf.lock_node(dotfiles, "agent-runtime")
         self.assertEqual(
             node,
             {
@@ -145,7 +145,7 @@ class LockNodeTest(unittest.TestCase):
         self.assertIn("no-such-input", str(caught.exception))
 
     def test_falls_back_to_original_and_defaults(self):
-        lock = {"nodes": {"hermes-agent": {"original": {"owner": "someone", "repo": "hermes"}}}, "root": "root"}
+        lock = {"nodes": {"agent-runtime": {"original": {"owner": "someone", "repo": "hermes"}}}, "root": "root"}
         with tempfile.TemporaryDirectory() as tmp:
             dotfiles = _write_lock(Path(tmp), lock)
             node = hf.lock_node(dotfiles)
@@ -158,7 +158,7 @@ class LockNodeTest(unittest.TestCase):
         self.assertEqual(node["type"], "github")
 
     def test_node_uses_project_defaults(self):
-        lock = {"nodes": {"hermes-agent": {"locked": {"rev": "abc123"}}}, "root": "root"}
+        lock = {"nodes": {"agent-runtime": {"locked": {"rev": "abc123"}}}, "root": "root"}
         with tempfile.TemporaryDirectory() as tmp:
             dotfiles = _write_lock(Path(tmp), lock)
             node = hf.lock_node(dotfiles)
@@ -169,12 +169,12 @@ class LockNodeTest(unittest.TestCase):
 
     def test_empty_node_is_treated_as_missing(self):
         # `if not node` also catches a present-but-empty node dict.
-        lock = {"nodes": {"hermes-agent": {}}, "root": "root"}
+        lock = {"nodes": {"agent-runtime": {}}, "root": "root"}
         with tempfile.TemporaryDirectory() as tmp:
             dotfiles = _write_lock(Path(tmp), lock)
             with self.assertRaises(SystemExit) as caught:
                 hf.lock_node(dotfiles)
-        self.assertIn("no flake.lock node 'hermes-agent'", str(caught.exception))
+        self.assertIn("no flake.lock node 'agent-runtime'", str(caught.exception))
 
 
 class ModelHitsTest(unittest.TestCase):
@@ -243,7 +243,7 @@ class FormatReportTest(unittest.TestCase):
         self.assertNotIn("none-in-compare-window", out)
         self.assertIn("recent_gap_commits:", out)
         self.assertIn("  ccccdddd docs: typo", out)
-        self.assertIn("nix flake lock --update-input hermes-agent", out)
+        self.assertIn("nix flake lock --update-input agent-runtime", out)
         self.assertIn("action: nicho activates (ene switch). hermes never switch.", out)
         self.assertNotIn("action: none", out)
 
@@ -280,7 +280,7 @@ class FormatReportTest(unittest.TestCase):
         # release/head/locked details and compare sections must still render.
         info = {
             "dotfiles": "/tmp/dotfiles",
-            "input": "hermes-agent",
+            "input": "agent-runtime",
             "repo": "NousResearch/hermes-agent",
             "locked": {},
             "running": {"available": False},

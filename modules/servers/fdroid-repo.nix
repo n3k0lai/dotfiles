@@ -5,11 +5,11 @@
 # Tailnet only: `tailscale serve` terminates HTTPS for <host>.<tailnet>.ts.net
 # with the tailnet cert and maps /fdroid/repo onto the repo dir. On ene this
 # sits next to Caddy: serve only claims :443 on the tailnet address (tailscaled
-# handles it in-process, the same way the old Hermes dashboard serve did), so
+# handles it in-process, the same way the old agent dashboard serve did), so
 # Caddy's public :443 sites are untouched and the repo is never on the public IP.
 #
-# Flow: Grok Bot's box scp's <pkg>_<versionCode>.apk, then a .json manifest,
-# into `inbox` as an `uploaders` member (grokbot-ene; no sudo). A path unit
+# Flow: the agent box scp's <pkg>_<versionCode>.apk, then a .json manifest,
+# into `inbox` as an `uploaders` member (the agents account; no sudo). A path unit
 # fires the ingest as the fdroid user: it re-checks the sha256, the pinned
 # signing cert, the versionCode and free disk, moves the APK into the repo,
 # writes the changelog, and runs `fdroid update` to sign the index. The repo
@@ -91,7 +91,7 @@ in {
     inboxGroup = mkOption {
       type = types.str;
       default = "fdroid-inbox";
-      description = "Group allowed to write the inbox. Add uploader accounts to it (e.g. grokbot-ene's extraGroups).";
+      description = "Group allowed to write the inbox. Add uploader accounts to it (e.g. modules.agents.access.extraGroups).";
     };
 
     minFreeMB = mkOption {
@@ -218,7 +218,7 @@ in {
         TimeoutStartSec = "15min";
         Nice = 10;
         IOSchedulingClass = "idle";
-        # ene has 4 GB shared with Minecraft + Hermes; cap the JVM signing steps.
+        # ene has 4 GB shared with Minecraft + the agent runtime; cap the JVM signing steps.
         MemoryMax = "768M";
 
         NoNewPrivileges = true;

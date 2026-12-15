@@ -21,7 +21,7 @@ let
   rookMqttHost = rookTs;
   rookHaUrl = "http://${rookTs}:8123";
 
-  # SSH keys that already work on the stock image (hermes@rook + nicholai).
+  # SSH keys that already work on the stock image (agent runtime on rook + nicholai).
   sshKeys = [
     "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJntuxxz6/6FmMQyOxIDTF36Ql4ZDfZymAtPTGAGqmFO"
     "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIE4uva6ZuYgjkbSvjVwu1t9A0hReGWmwmoIpbCKxDfP/ nicholai@comfy.sh"
@@ -599,7 +599,7 @@ in
   time.timeZone = "America/New_York";
   i18n.defaultLocale = "en_US.UTF-8";
 
-  # Lean edge — no HA Core, no Matter server, no Hermes.
+  # Lean edge — no HA Core, no Matter server, no agent runtime.
   documentation.nixos.enable = false;
 
   system.stateVersion = "25.05";

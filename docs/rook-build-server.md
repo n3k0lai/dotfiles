@@ -138,7 +138,7 @@ curl -sS -X POST http://rook:3000/api/v1/repos/migrate \
        "mirror_interval":"8h","private":true,"auth_token":"<github-token>"}'
 ```
 
-Suggested set: `dotfiles`, `soul`, the hermes fork (`n3k0lai/hermes`),
+Suggested set: `dotfiles`, `soul`, the agent runtime fork (named in the private input),
 `waves-android`, and `horology` once it exists on GitHub.
 
 To make Forgejo the primary later: convert a mirror to a normal repo and add

@@ -38,11 +38,11 @@
     ./modules/core/security.nix
     ./modules/security/agenix.nix
     ./modules/core/skip-package-docs.nix
-    # nicho's account: CLI tools (grok, nvim, PATH, fish init) — same as kiss
+    # nicho's account: CLI tools (nvim, PATH, fish init) — same as kiss
     ./users/nicho.nix
-    # Grok Bot agent accounts (opt-in per host via modules.users.grokbot)
-    ./users/grokbot.nix
-    # fish functions (incl. grok.fish) + conf.d for nicho
+    # Agents gateway account (opt-in per host via modules.agents; docs/agents.md)
+    ./modules/agents
+    # fish functions + conf.d for nicho
     ./bin/default.nix
   ];
 

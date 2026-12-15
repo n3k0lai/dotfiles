@@ -1,7 +1,7 @@
 # fdroid-repo inbox pickup. Runs as the fdroid service user (no root).
 #
 # The inbox is a setgid dir (group fdroid-inbox, 2770) that the uploader
-# (grokbot-ene, over SSH) writes into. The box uploads to hidden temp names
+# (the agents account, over SSH) writes into. The box uploads to hidden temp names
 # (.<name>.partial) and renames them into place: the APK first, the manifest last:
 #   <package>_<versionCode>.apk   then   <package>_<versionCode>.json
 # A manifest means its APK is complete. Files are copied into incoming/ (so the

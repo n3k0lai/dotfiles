@@ -23,7 +23,7 @@ import urllib.request
 from pathlib import Path
 
 REPO = "NousResearch/hermes-agent"
-INPUT_NAME = "hermes-agent"
+INPUT_NAME = "agent-runtime"
 MODEL_RE = re.compile(
     r"\b(grok|xai|model.?catalog|models\.dev|/model)\b",
     re.I,
@@ -317,7 +317,7 @@ def format_report(info: dict) -> str:
         )
     elif ahead_rel:
         lines.append(
-            "action: nix flake lock --update-input hermes-agent && nixos-rebuild build --flake <dotfiles>#ene"
+            "action: nix flake lock --update-input agent-runtime && nixos-rebuild build --flake <dotfiles>#ene"
         )
         lines.append("action: nicho activates (ene switch). hermes never switch.")
     else:

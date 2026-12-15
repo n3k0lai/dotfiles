@@ -23,6 +23,31 @@
         "type": "github"
       }
     },
+    "agent-runtime": {
+      "inputs": {
+        "flake-parts": "flake-parts",
+        "home-manager": "home-manager_2",
+        "nixpkgs": "nixpkgs",
+        "npm-lockfile-fix": "npm-lockfile-fix",
+        "pyproject-build-systems": "pyproject-build-systems",
+        "pyproject-nix": "pyproject-nix",
+        "uv2nix": "uv2nix"
+      },
+      "locked": {
+        "lastModified": 1790244527,
+        "narHash": "sha256-y6NaoG+HCeMPhxRsBXrRFef4hp3FF1svSPNKpI6Xz/E=",
+        "owner": "NousResearch",
+        "repo": "hermes-agent",
+        "rev": "f97608f178d1ffeca59860195ab7da295f7c8e5f",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NousResearch",
+        "ref": "v2026.9.24",
+        "repo": "hermes-agent",
+        "type": "github"
+      }
+    },
     "brew-src": {
       "flake": false,
       "locked": {
@@ -86,7 +111,7 @@
     "flake-parts": {
       "inputs": {
         "nixpkgs-lib": [
-          "hermes-agent",
+          "agent-runtime",
           "nixpkgs"
         ]
       },
@@ -101,31 +126,6 @@
       "original": {
         "owner": "hercules-ci",
         "repo": "flake-parts",
-        "type": "github"
-      }
-    },
-    "hermes-agent": {
-      "inputs": {
-        "flake-parts": "flake-parts",
-        "home-manager": "home-manager_2",
-        "nixpkgs": "nixpkgs",
-        "npm-lockfile-fix": "npm-lockfile-fix",
-        "pyproject-build-systems": "pyproject-build-systems",
-        "pyproject-nix": "pyproject-nix",
-        "uv2nix": "uv2nix"
-      },
-      "locked": {
-        "lastModified": 1790244527,
-        "narHash": "sha256-y6NaoG+HCeMPhxRsBXrRFef4hp3FF1svSPNKpI6Xz/E=",
-        "owner": "NousResearch",
-        "repo": "hermes-agent",
-        "rev": "f97608f178d1ffeca59860195ab7da295f7c8e5f",
-        "type": "github"
-      },
-      "original": {
-        "owner": "NousResearch",
-        "ref": "v2026.9.24",
-        "repo": "hermes-agent",
         "type": "github"
       }
     },
@@ -174,7 +174,7 @@
     "home-manager_2": {
       "inputs": {
         "nixpkgs": [
-          "hermes-agent",
+          "agent-runtime",
           "nixpkgs"
         ]
       },
@@ -520,7 +520,7 @@
     "npm-lockfile-fix": {
       "inputs": {
         "nixpkgs": [
-          "hermes-agent",
+          "agent-runtime",
           "nixpkgs"
         ]
       },
@@ -573,15 +573,15 @@
     "pyproject-build-systems": {
       "inputs": {
         "nixpkgs": [
-          "hermes-agent",
+          "agent-runtime",
           "nixpkgs"
         ],
         "pyproject-nix": [
-          "hermes-agent",
+          "agent-runtime",
           "pyproject-nix"
         ],
         "uv2nix": [
-          "hermes-agent",
+          "agent-runtime",
           "uv2nix"
         ]
       },
@@ -602,7 +602,7 @@
     "pyproject-nix": {
       "inputs": {
         "nixpkgs": [
-          "hermes-agent",
+          "agent-runtime",
           "nixpkgs"
         ]
       },
@@ -623,8 +623,8 @@
     "root": {
       "inputs": {
         "agenix": "agenix",
+        "agent-runtime": "agent-runtime",
         "emacs-overlay": "emacs-overlay",
-        "hermes-agent": "hermes-agent",
         "home-manager": "home-manager_3",
         "home-manager-25_05": "home-manager-25_05",
         "nix-darwin": "nix-darwin",
@@ -672,11 +672,11 @@
     "uv2nix": {
       "inputs": {
         "nixpkgs": [
-          "hermes-agent",
+          "agent-runtime",
           "nixpkgs"
         ],
         "pyproject-nix": [
-          "hermes-agent",
+          "agent-runtime",
           "pyproject-nix"
         ]
       },

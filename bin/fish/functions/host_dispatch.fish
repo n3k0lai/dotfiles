@@ -138,7 +138,7 @@ function host_dispatch
                 echo "$target: missing $bump" >&2
                 return 1
             end
-            echo "🔧 hermes-agent input only → lock + nixos-rebuild build #$target (no switch)"
+            echo "🔧 agent-runtime input only → lock + nixos-rebuild build #$target (no switch)"
             bash $bump $target
 
         case pull p
@@ -414,8 +414,8 @@ echo \"Interactive tools: $target do hermes tools\"
             echo "    $target build|b      build only"
             echo "    $target diff|d       build + closure diff"
             echo "    $target update|u     flake update (ALL inputs — noisy)"
-            echo "    $target hermes-watch|hw  GitHub vs flake.lock hermes-agent"
-            echo "    $target hermes-bump|hb   update-input hermes-agent + build (no switch)"
+            echo "    $target hermes-watch|hw  GitHub vs flake.lock agent-runtime"
+            echo "    $target hermes-bump|hb   update-input agent-runtime + build (no switch)"
             echo "    $target pull|p       git pull --ff-only nicho dotfiles on host"
             echo ""
             echo "  Hermes"

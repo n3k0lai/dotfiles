@@ -11,12 +11,11 @@ let
   hosts = lib.recursiveUpdate (import ../modules/private/hosts.example.nix) privateHosts;
   rookDns = hosts.tailscale.rookMagicDns;
   tsDomain = hosts.tailscale.domain;
+  vpnDir = "${config.modules.agents.runtime.dataDir}/vpn/staging";
   fortune-zh-module = import ../modules/core/fortune-zh.nix { inherit pkgs; };
 in
 {
   imports = [
-    # Hermes Agent
-    ../modules/servers/hermes.nix
     ../modules/editors/opencode.nix
     # Obsidian Headless Sync (official Sync — not LiveSync/CouchDB)
     ../modules/servers/obsidian-headless.nix
@@ -37,9 +36,9 @@ in
     # Stream bouncer — RTMP relay with fallback scene
     ../modules/servers/stream-bouncer.nix
     ../modules/servers/octoprint.nix
-    # SuperGrok weekly buckets API for Ene (Tailscale-only)
+    # Weekly usage buckets API for the agents (Tailscale-only)
     ../modules/servers/supergrok-usage-api.nix
-    # Honcho memory (Docker). Stays off until the xAI key file exists and
+    # Honcho memory (Docker). Stays off until its embedding key file exists and
     # embeddingDimensions is set. See modules/servers/honcho.nix.
     ../modules/servers/honcho.nix
     # Build server: Attic binary cache, Forgejo, scheduled fleet builds.
@@ -64,66 +63,24 @@ in
   # (extraSetFlags → systemd tailscaled-set on every boot/switch)
   services.tailscale.extraSetFlags = [ "--hostname=rook" ];
 
-  # A2A: tailnet peer with ene. Tokens in rook_env.age.
-  modules.servers.hermes = {
-    enable = true;
-    envFile = ../modules/servers/secrets/rook_env.age;
-    # hermes_ssh_config.age is recipients ene+nicho only until re-encrypted for rook.
-    # Without this, agenixInstall fails: "no identity matched any of the recipients".
-    enableSshConfig = false;
-    a2a = {
-      enable = true;
-      agentName = "rook";
-      publicUrl = "http://${rookDns}:9900";
-      trustedPeers = [ "ene" ];
-      peers.ene = {
-        url = "http://ene.${tsDomain}:9900";
-        capabilities = [ "life" "research" ];
-        outboundTokenEnv = "A2A_OUTBOUND_TOKEN_ENE";
-      };
-    };
+  # Agent runtime (A2A peer, remote backend, its firewall ports) comes from
+  # the private input: agents/hosts/rook.nix. See docs/agents.md.
 
-    # Remote desktop backend (hermDesk) so this host can be reached as a
-    # Remote gateway from the desktop app.  Same pattern as ene.  The
-    # hermes-dashboard.service keeps occupying 9119 (browser admin panel), so
-    # the backend serves on 9121.
-  };
-
-  services.hermes-agent.backend = {
-    mode = "serve";
-    host = rookDns;
-    waitFor = "hostname";
-    port = 9121;
-    sessionTokenFile = config.age.secrets.hermes-desktop-token.path;
-  };
-
-  # The auto-mapped hermes_desktop_token is root-only; hermes-backend runs as
-  # hermes, so install a readable alias for it.
-  age.secrets.hermes-desktop-token = {
-    file = ../modules/servers/secrets/hermes_desktop_token.age;
-    owner = "hermes";
-    group = "hermes";
-    mode = "0400";
-  };
-
-  networking.firewall.interfaces.tailscale0.allowedTCPPorts =
-  [ 9900 9121 ];
-
-  # Off until honcho_xai_api_key.age exists and embeddingDimensions is probed.
+  # Off until the embedding key file exists and embeddingDimensions is probed.
   modules.servers.honcho.enable = false;
 
-  # Ene fetches GET /v1/usage/weekly over tailnet (MagicDNS rook:9855)
+  # Agents fetch GET /v1/usage/weekly over tailnet (MagicDNS rook:9855)
   modules.servers.supergrokUsageApi = {
     enable = true;
     hostName = "rook";
     port = 9855;
   };
 
-  # Same module as ene: wraps `ob` → obsidian-headless for ~/.hermes/workspace/vault
+  # Same module as ene: wraps `ob` → obsidian-headless for the agent vault checkout
   modules.servers.obsidian-headless.enable = true;
 
   modules.editors.opencode.enable = true;
-  # grok + nvim + user PATH: users/nicho.nix via configuration-server.nix
+  # CLI tools + nvim + user PATH: users/nicho.nix via configuration-server.nix
 
   # Home-manager state version (pinned from first HM on this host)
   home-manager.users.nicho.home.stateVersion = "24.11";
@@ -183,7 +140,7 @@ in
 
   # === OPENVPN ===
   # Staging VPN for internal services.
-  # Credentials: /var/lib/hermes/.hermes/vpn/staging/auth.txt
+  # Credentials: <agent runtime data dir>/vpn/staging/auth.txt (modules.agents.runtime.dataDir)
   services.openvpn.servers = {
     staging = {
       config = ''
@@ -193,12 +150,12 @@ in
         nobind
         dev tun
         pull
-        auth-user-pass /var/lib/hermes/.hermes/vpn/staging/auth.txt
+        auth-user-pass ${vpnDir}/auth.txt
         tls-client
-        ca /var/lib/hermes/.hermes/vpn/staging/ca.crt
-        cert /var/lib/hermes/.hermes/vpn/staging/cert.crt
-        key /var/lib/hermes/.hermes/vpn/staging/key.key
-        tls-auth /var/lib/hermes/.hermes/vpn/staging/ta.key 1
+        ca ${vpnDir}/ca.crt
+        cert ${vpnDir}/cert.crt
+        key ${vpnDir}/key.key
+        tls-auth ${vpnDir}/ta.key 1
         verb 3
         comp-lzo no
         rcvbuf 0
@@ -237,27 +194,28 @@ in
     };
   };
 
-  # Grok Bot (Rook) — home/apartment ops: Home Assistant and OctoPrint. Not
-  # wheel; systemd-journal for logs, sudo only for these units. Reached over
-  # Tailscale (tailscale0 is trusted above). No hass/octoprint groups: they
-  # would expose secrets.yaml and OctoPrint API keys.
-  modules.users.grokbot.agents.rook = {
-    authorizedKeys = [
-      "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGOBtiJY17+vZAlc7rtN98XZaBWX2oBjxv+0MWWbPJhr grokbot-rook@box"
-    ];
+  # Agents gateway, home tier: home and apartment ops (Home Assistant,
+  # OctoPrint), the intern feed, the Artemis archive and read-only Proton
+  # mail. Not wheel; systemd-journal for logs; sudo only for these units.
+  # Clients and keys come from the private input (agents/hosts/rook.nix).
+  # No hass/octoprint groups: they would expose secrets.yaml and API keys.
+  modules.agents = {
+    enable = true;
+    tier = "home";
     # artemis-law: read/write the Artemis legal archive in /var/lib/artemis.
-    extraGroups = [ "systemd-journal" "artemis-law" ];
+    access.extraGroups = [ "systemd-journal" "artemis-law" ];
     # (the intern-ds group membership is granted by modules.servers.intern-ds.feedGroupMembers)
-    sudoCommands =
+    access.sudoCommands =
       map (verb: "/run/current-system/sw/bin/systemctl ${verb} home-assistant.service")
         [ "status" "restart" ]
       ++ map (verb: "/run/current-system/sw/bin/systemctl ${verb} octoprint.service")
         [ "status" "restart" ]
-      # DeepSeek interns runner (isolated intern-ds user): start/stop for cutover and kill switch.
+      # Interns runner (isolated user): start/stop for cutover and kill switch.
       ++ map (verb: "/run/current-system/sw/bin/systemctl ${verb} intern-ds-runner.service")
         [ "status" "start" "stop" "restart" ]
       ++ [ "/run/current-system/sw/bin/systemctl start intern-ds-balance.service" ];
   };
+  modules.servers.intern-ds.feedGroupMembers = [ config.modules.agents.user ];
 
   services.fail2ban = {
     enable = true;
@@ -290,7 +248,7 @@ in
   # index). Durable data lives here, not on kiss.nix. docs/host-placement.md.
   modules.servers.artemis-law.enable = true;
 
-  # DeepSeek interns: isolated unprivileged user, LAN-NIC-only, no work/Artemis
+  # Interns: isolated unprivileged user, LAN-NIC-only, no work/Artemis
   # access. docs/host-placement.md, soul skills/intern (butler rule).
   modules.servers.intern-ds.enable = true;
 
@@ -347,7 +305,7 @@ in
   services.caddy = {
     enable = true;
     virtualHosts = {
-      # Hermes dashboard — Tailscale only
+      # Agent runtime dashboard (localhost:9119), Tailscale only
       ":18780" = {
         extraConfig = ''
           reverse_proxy localhost:9119
@@ -370,10 +328,10 @@ in
   # };
 
   # Proton Mail Bridge IMAP password: auto-mapped from secrets.nix (rook, nicho).
-  # Owned by grokbot-rook so agents can read Proton mail read-only over
-  # localhost:1143 without sudo.
+  # Owned by the agents account so agents can read Proton mail read-only over
+  # localhost:1143 without sudo (home tier only).
   age.secrets.proton_bridge_password = {
-    owner = "grokbot-rook";
+    owner = config.modules.agents.user;
     mode = "0400";
   };
 
@@ -442,7 +400,7 @@ in
 
   # === POSTGRESQL ===
   # Chat history archive for the AI mesh.
-  # Stores: conversations with Nicholai (all agents), scraped Grok/Perplexity/Claude logs
+  # Stores: conversations with Nicholai (all agents), scraped chat-site logs
   # Data lives on Svalbard for durability; WAL on NVMe for performance.
   services.postgresql = {
     enable = true;
@@ -501,7 +459,7 @@ in
       CREATE TABLE IF NOT EXISTS conversations (
         id BIGSERIAL PRIMARY KEY,
         agent TEXT NOT NULL,           -- 'ene', 'rook'
-        source TEXT NOT NULL,          -- 'hermes', 'grok', 'perplexity', 'claude-web'
+        source TEXT NOT NULL,          -- runtime or chat site the row came from
         project TEXT,                  -- project name (nullable)
         role TEXT NOT NULL,            -- 'user', 'assistant', 'system'
         content TEXT NOT NULL,
@@ -534,7 +492,7 @@ in
       -- Scraped conversation imports tracking
       CREATE TABLE IF NOT EXISTS imports (
         id BIGSERIAL PRIMARY KEY,
-        source TEXT NOT NULL,           -- 'grok', 'perplexity', 'claude-web'
+        source TEXT NOT NULL,           -- chat site the import came from
         external_id TEXT,               -- ID from the source platform
         project TEXT,
         status TEXT DEFAULT 'pending',  -- 'pending', 'imported', 'failed'
