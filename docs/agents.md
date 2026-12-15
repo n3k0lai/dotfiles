@@ -78,7 +78,7 @@ The module also declares `modules.agents.runtime.{user,stateDir,dataDir}`. A run
 - `agents/default.nix`: the runtime service module (moved from the public tree apart from secret paths, which now come from the `agentSecretsDir` special argument) and the previous per-client account module, kept only for the transition;
 - `agents/hosts/<host>.nix`: client keys, jump targets, the runtime settings for that host, and the transition block.
 
-Public-only clones still evaluate artemis and every host without agents. ene and rook now need the private input to evaluate (see open questions).
+Public-only clones still evaluate every host that does not enable agents. The artemis.nix server was deleted and is retired (it may or may not be revived later); its config and flake output stay in the repo, and it is not part of this release or its checks. ene and rook now need the private input to evaluate (see open questions).
 
 ### Runtime flake input
 
@@ -183,7 +183,7 @@ What a grep cannot catch: git history, tags, merged PR titles and bodies, the de
 
 On the agent box (nix 2.26, local chroot store), with the private input overridden to the private branch and the lock file held fixed:
 
-- `nix eval .#nixosConfigurations.{rook,ene,artemis}.config.system.build.toplevel.drvPath` succeeds for all three. With the lock fixed, no input is reported as added or removed for the renamed runtime input, so the lock edit is consistent.
+- `nix eval .#nixosConfigurations.{rook,ene,artemis}.config.system.build.toplevel.drvPath` succeeds for both live servers, rook and ene. With the lock fixed, no input is reported as added or removed for the renamed runtime input, so the lock edit is consistent.
 - A probe of the evaluated configs, master against this branch:
   - rook and ene: the runtime unit's ExecStart is byte-identical (so the input rename did not change the pinned package), tailscale0 firewall ports are unchanged, rook's staging VPN config hash is unchanged, previous accounts keep identical groups and sudo, Proton owner unchanged during the transition.
   - New on both: the `agents` user and its sudo rule (7 commands on ene, 9 on rook). On rook: stack directories soul, dotfiles, vault. On ene: dotfiles, and `sync/soul` only; groups minecraft and fdroid-inbox, no journal.
