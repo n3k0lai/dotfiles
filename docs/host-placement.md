@@ -15,7 +15,7 @@ Test before placing anything: *does it need his screen, the game, or his logged-
 
 ## Agent access
 
-Since 4.0.0 every agent client logs in to the same unprivileged `agents` account on each server (`modules/agents`; design in [agents.md](agents.md)). Client names and keys live in the private input, not here.
+Since 3.5.0 every agent client logs in to the same unprivileged `agents` account on each server (`modules/agents`; design in [agents.md](agents.md)). Client names and keys live in the private input, not here.
 
 - **ene.nix, edge tier:** reachable over the public IP. SSH keys are `restrict`ed; the only forwarding allowed is the declared jump to rook. Groups: minecraft, systemd-journal, fdroid-inbox. Sudo: minecraft and caddy units only. The account owns no secrets.
 - **rook.nix, home tier:** reached from outside with `ssh -J ene agents@rook`, hopping through ene.nix (on the tailnet) so outside clients never join it. Groups: systemd-journal, artemis-law, intern-ds. Sudo: home-assistant, octoprint and the intern runner units. Owns the Proton Bridge password (read-only mail).
