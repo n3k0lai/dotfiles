@@ -4,18 +4,25 @@
 # every agent client uses to reach this machine, whatever program drives it.
 # It replaces the old per-client accounts. Each server picks a security tier:
 #
-#   edge  internet-facing host. Clients get restricted SSH (no forwarding
-#         except declared jump targets), sudo only for systemctl verbs on
-#         named units, no agenix secret owned by the account, and none of
-#         the home-only groups.
-#   home  trusted home server. Unrestricted SSH for declared clients, any
-#         explicit sudo command (never ALL, never wildcards), may own
-#         secrets and join data groups (mail, archives, intern feed).
+#   edge  internet-facing, high-uptime host, kept lean. Clients get
+#         restricted SSH (no forwarding except declared jump targets), sudo
+#         only for systemctl verbs on named units, no agenix secret owned by
+#         the account, none of the home-only groups, no journal access, and
+#         no git credentials: the account only holds anonymous clones of
+#         public repos and copies that the home host pushes in (below).
+#   home  trusted home server and the vault host. Unrestricted SSH for
+#         declared clients, any explicit sudo command (never ALL, never
+#         wildcards), may own secrets and join data groups (mail, archives,
+#         intern feed). It holds the keys and does the pushing and syncing.
+#
+# All clients share the one account on purpose: they get the same access,
+# so they are treated the same, and the orchestrating client supervises the
+# others. Per-client keys keep sshd's log attributable. See docs/agents.md.
 #
 # Client names, keys and any program-specific runtime live in the private
 # flake input (agents/ in dotfiles-private), imported per host from flake.nix.
 # Docs: docs/agents.md.
-{ config, lib, ... }:
+{ config, lib, pkgs, ... }:
 
 with lib;
 
@@ -23,8 +30,18 @@ let
   cfg = config.modules.agents;
   isEdge = cfg.tier == "edge";
 
+  syncRoot = "${cfg.home}/sync";
+
+  # A sync-only client can do nothing but rsync inside syncRoot (no shell, no
+  # forwarding). rrsync is rsync's own confinement wrapper.
+  syncOptions = "restrict,command=\"${pkgs.rrsync}/bin/rrsync ${syncRoot}\"";
+
+  stackDir = s:
+    if s.origin == "synced" then "${syncRoot}/${s.path}" else "${cfg.home}/${s.path}";
+
   keyOptions = client:
-    if isEdge then
+    if client.syncOnly then syncOptions
+    else if isEdge then
       concatStringsSep "," ([ "restrict" "pty" ]
         ++ optionals (client.jumpTargets != [ ])
           ([ "port-forwarding" ] ++ map (t: "permitopen=\"${t}\"") client.jumpTargets))
@@ -68,21 +85,37 @@ in
     };
 
     stack = mkOption {
-      type = types.attrsOf (types.submodule {
-        options.path = mkOption {
-          type = types.str;
-          description = "Directory name under home.";
+      type = types.attrsOf (types.submodule ({ name, ... }: {
+        options = {
+          path = mkOption {
+            type = types.str;
+            default = name;
+            description = "Directory name (under home, or under home/sync for synced copies).";
+          };
+          origin = mkOption {
+            type = types.enum [ "own" "anonymous" "synced" ];
+            default = "own";
+            description = ''
+              How the copy is populated. own: the account clones and pushes with
+              its own credentials (home tier only). anonymous: the account clones
+              a public repo over https, no credential. synced: the home host
+              pushes the copy in through a sync-only client; this host never
+              holds a credential or a way back to the remote.
+            '';
+          };
         };
-      });
+      }));
       default = {
-        soul.path = "soul";
-        dotfiles.path = "dotfiles";
-        vault.path = "vault";
+        soul = { };
+        dotfiles = { };
+        vault = { };
       };
       description = ''
         Working copies the account carries (soul, dotfiles, vault). Activation
-        only creates the empty setgid directories; the account clones and
-        syncs them itself, so activation never needs a credential.
+        only creates the empty setgid directories; the account or the sync
+        client fills them, so activation never needs a credential. A host that
+        sets this option replaces the default set, so a lean host just lists
+        what it needs.
       '';
     };
 
@@ -94,6 +127,14 @@ in
           authorizedKeys = mkOption {
             type = types.listOf types.str;
             description = "SSH public keys for this client.";
+          };
+          syncOnly = mkOption {
+            type = types.bool;
+            default = false;
+            description = ''
+              Key may only run rrsync confined to home/sync (for the home host
+              pushing synced copies to an edge host). No shell, no forwarding.
+            '';
           };
           jumpTargets = mkOption {
             type = types.listOf types.str;
@@ -144,7 +185,7 @@ in
 
     policy.edgeForbiddenGroups = mkOption {
       type = types.listOf types.str;
-      default = [ "wheel" "artemis-law" "intern-ds" "caddy" ];
+      default = [ "wheel" "artemis-law" "intern-ds" "caddy" "systemd-journal" ];
       description = "Groups the agents account may never join on an edge host.";
     };
   };
@@ -168,6 +209,10 @@ in
         message = "modules.agents: edge tier sudo is limited to systemctl status/start/stop/restart/reload of a named unit.";
       }
       {
+        assertion = !isEdge || all (s: s.origin != "own") (attrValues cfg.stack);
+        message = "modules.agents: edge tier holds no git credentials; stack entries must be anonymous or synced (offending: ${concatStringsSep ", " (attrNames (filterAttrs (_: s: s.origin == "own") cfg.stack))}).";
+      }
+      {
         assertion = !isEdge || ownedSecrets == [ ];
         message = "modules.agents: edge tier account may not own agenix secrets (owns: ${concatStringsSep ", " ownedSecrets}).";
       }
@@ -188,9 +233,12 @@ in
       openssh.authorizedKeys.keys = clientKeys;
     };
 
-    systemd.tmpfiles.rules = mapAttrsToList
-      (_: s: "d ${cfg.home}/${s.path} 2770 ${cfg.user} ${cfg.user} -")
-      cfg.stack;
+    systemd.tmpfiles.rules =
+      optional (any (s: s.origin == "synced") (attrValues cfg.stack))
+        "d ${syncRoot} 2770 ${cfg.user} ${cfg.user} -"
+      ++ mapAttrsToList
+        (_: s: "d ${stackDir s} 2770 ${cfg.user} ${cfg.user} -")
+        cfg.stack;
 
     security.sudo.extraRules = optional (cfg.access.sudoCommands != [ ]) {
       users = [ cfg.user ];
