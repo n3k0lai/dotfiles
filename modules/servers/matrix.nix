@@ -422,8 +422,8 @@ in
         };
       };
 
-      # TODO(Nicholai): give grokbot-ene status/restart on tuwunel +
-      # mautrix-gmessages? (modules.users.grokbot.agents.ene.sudoCommands in
+      # TODO(Nicholai): give the agents account status/restart on tuwunel +
+      # mautrix-gmessages? (modules.agents.access.sudoCommands on ene, in
       # hosts/ene.nix). Left out until he decides.
     })
 

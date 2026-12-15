@@ -2,7 +2,7 @@
 # My backup git server: Forgejo on rook, tailnet-only.
 #
 # - HTTP on tailscale0 only (port 3000, plain HTTP inside WireGuard). Not via
-#   `tailscale serve`: hermes.nix's serve unit runs `tailscale serve reset` on
+#   `tailscale serve`: the agent runtime's serve unit runs `tailscale serve reset` on
 #   stop, which would wipe any other serve config on the host.
 # - git-over-SSH through the system sshd as user `forgejo` (no second sshd).
 # - SQLite: rook's Postgres has a hand-managed pg_hba (mkForce) and role

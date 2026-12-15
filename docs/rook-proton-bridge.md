@@ -37,7 +37,7 @@ pick one of:
 
 - **SSH tunnel** (preferred while the morning report still runs off rook).
   From the host that should read mail, with a key that can SSH to rook
-  (nicho, or grokbot-rook if you later allow it):
+  (nicho, or the agents account if you later allow it):
 
   ```sh
   ssh -N -L 1143:127.0.0.1:1143 -L 1025:127.0.0.1:1025 nicho@rook
@@ -50,9 +50,9 @@ pick one of:
 
 - **Read on rook itself**, against localhost, if you later move the morning
   report there or ask the Rook bot to do it. That is a separate decision;
-  this branch does not tell Rook or add mail sudo rules for `grokbot-rook`.
+  this branch does not tell Rook or add mail sudo rules for the agents account.
 
-Do not use `tailscale serve` (hermes resets it) and do not publish 1143/1025
+Do not use `tailscale serve` (the agent runtime resets it) and do not publish 1143/1025
 on the tailnet.
 
 ## Deploy

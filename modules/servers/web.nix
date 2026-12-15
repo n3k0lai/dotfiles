@@ -40,7 +40,7 @@ in
 
       # bruhxd.com: services.staticSites.bruhxd above.
 
-      # Ene Hermes dashboard: Tailscale Serve on MagicDNS only (see hermes.nix).
+      # Ene agent runtime dashboard: Tailscale Serve on MagicDNS only (private agents layer).
       # Private *.comfy.sh services proxied to Rook — basic auth via auth.conf
       "rook.comfy.sh" = {
         extraConfig = ''
