@@ -24,8 +24,8 @@ fi
 
 HOST="${1:-ene}"
 echo "dotfiles: $DOTFILES"
-echo "updating input: hermes-agent"
-nix flake lock --update-input hermes-agent --flake "$DOTFILES"
+echo "updating input: agent-runtime"
+nix flake lock --update-input agent-runtime --flake "$DOTFILES"
 echo "building #$HOST (no switch)..."
 nixos-rebuild build --flake "$DOTFILES#$HOST"
 echo "build ok. nicho: sudo nixos-rebuild switch --flake $DOTFILES#$HOST"

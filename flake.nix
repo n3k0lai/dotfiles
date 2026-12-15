@@ -34,9 +34,9 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    hermes-agent = {
-      # Upstream versioned release. PRs still go back to NousResearch/hermes-agent.
-      # n3k0lai/hermes has no release tags (main last moved 2026-08-29).
+    agent-runtime = {
+      # Upstream versioned release of the always-on agent runtime. PRs go back
+      # to that upstream. The private input (agents/) holds the service module.
       url = "github:NousResearch/hermes-agent/v2026.9.24";
     };
 
@@ -66,8 +66,11 @@
     };
   };
 
-  outputs = { self, nixpkgs, nixpkgs-unstable, nixpkgs-komai, nixpkgs-25_05, home-manager, home-manager-25_05, agenix, emacs-overlay, hermes-agent, nix-on-droid, nix-darwin, nix-homebrew, opencut-src, private, ... }:
+  outputs = { self, nixpkgs, nixpkgs-unstable, nixpkgs-komai, nixpkgs-25_05, home-manager, home-manager-25_05, agenix, emacs-overlay, agent-runtime, nix-on-droid, nix-darwin, nix-homebrew, opencut-src, private, ... }:
   let
+    # Legacy module argument name still read by hosts/kiss.nix and the private
+    # runtime module. The kiss patch (next release) removes it; until then it
+    # is bound to the agent-runtime input in each specialArgs below.
     system = "x86_64-linux";
     pkgs-unstable = import nixpkgs-unstable { inherit system; config.allowUnfree = true; };
     pkgs-komai = import nixpkgs-komai { inherit system; };
@@ -91,7 +94,7 @@
       # Desktop workstation
       kiss = nixpkgs.lib.nixosSystem {
         inherit system;
-        specialArgs = { inherit pkgs-unstable pkgs-komai opencut-src hermes-agent privateHosts; };
+        specialArgs = { inherit pkgs-unstable pkgs-komai opencut-src privateHosts; hermes-agent = agent-runtime; };
         modules = [
           ./hardware-configuration.nix
           ./configuration.nix
@@ -100,7 +103,7 @@
           ./modules/desktop/discord-phoenix.nix
           home-manager.nixosModules.home-manager
           agenix.nixosModules.default
-          hermes-agent.nixosModules.default
+          agent-runtime.nixosModules.default
           {
             nixpkgs.overlays = [
               agenix.overlays.default
@@ -115,14 +118,14 @@
         system = "x86_64-linux";
         # pkgs-unstable: mautrix-gmessages follows Google's monthly changes
         # (modules/servers/matrix.nix).
-        specialArgs = { inherit hermes-agent privateHosts pkgs-unstable agentSecretsDir; };
+        specialArgs = { inherit privateHosts pkgs-unstable agentSecretsDir; hermes-agent = agent-runtime; };
         modules = [
           ./hosts/ene-hardware.nix
           ./configuration-server.nix
           ./hosts/ene.nix
           home-manager.nixosModules.home-manager
           agenix.nixosModules.default
-          hermes-agent.nixosModules.default
+          agent-runtime.nixosModules.default
           {
             nixpkgs.overlays = [ agenix.overlays.default ];
           }
@@ -165,7 +168,7 @@
       # Work agent server (formerly Chat)
       rook = nixpkgs.lib.nixosSystem {
         system = "x86_64-linux";
-        specialArgs = { inherit hermes-agent privateHosts agentSecretsDir; };
+        specialArgs = { inherit privateHosts agentSecretsDir; hermes-agent = agent-runtime; };
         modules = [
           ./hosts/rook-hardware.nix
           ./configuration-server.nix
@@ -173,7 +176,7 @@
           # bin/default.nix (fish functions) comes via configuration-server.nix
           home-manager.nixosModules.home-manager
           agenix.nixosModules.default
-          hermes-agent.nixosModules.default
+          agent-runtime.nixosModules.default
           {
             nixpkgs.overlays = [ agenix.overlays.default ];
           }
