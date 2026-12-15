@@ -18,9 +18,9 @@
 #   .grok/bin/grok harness binary (static), deployed by Ene
 #   state/         runner state: deepseek/{scratch,runtime.key,spend.csv}, jobs/, ...
 #   spool/         backlog.toml written by Ene's feeder
-# Group intern-ds (grokbot-rook: rw on state/ spool/ scratch/ code/ so Ene can import history and feed jobs;
+# Group intern-ds (feed members: rw on state/ spool/ scratch/ code/ so Ene can import history and feed jobs;
 # the sandbox never sees any of it) is for
-# grokbot-rook (Ene), who monitors, feeds and fetches branches over ssh.
+# the agents account (feedGroupMembers), which monitors, feeds and fetches branches over ssh.
 { config, lib, pkgs, ... }:
 
 with lib;
@@ -79,7 +79,7 @@ in
 
     feedGroupMembers = mkOption {
       type = types.listOf types.str;
-      default = [ "grokbot-rook" ];
+      default = [ ];
       description = "Accounts added to group intern-ds (read state, feed jobs, fetch branches). Never sudo, never artemis-law.";
     };
   };
@@ -141,7 +141,7 @@ in
         INTERNS_SANDBOX_STORE_PATHS = "${closure}/store-paths";
         INTERNS_SANDBOX_DNS = concatStringsSep "," cfg.sandboxDns;
         INTERNS_SANDBOX_NET = "proxy";
-        PYTHONDONTWRITEBYTECODE = "1"; # code/ is deployed by grokbot-rook; stray intern-ds bytecode would block redeploys
+        PYTHONDONTWRITEBYTECODE = "1"; # code/ is deployed by a feed member; stray intern-ds bytecode would block redeploys
       };
       serviceConfig = {
         User = cfg.user;

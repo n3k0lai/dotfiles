@@ -71,6 +71,13 @@
     system = "x86_64-linux";
     pkgs-unstable = import nixpkgs-unstable { inherit system; config.allowUnfree = true; };
     pkgs-komai = import nixpkgs-komai { inherit system; };
+    # Private agents layer (dotfiles-private agents/): runtime-specific
+    # modules and per-host client keys. Absent in public-only clones.
+    agentModules = host: builtins.filter builtins.pathExists [
+      "${private}/agents/default.nix"
+      "${private}/agents/hosts/${host}.nix"
+    ];
+    agentSecretsDir = ./modules/servers/secrets;
     privateHosts = nixpkgs.lib.recursiveUpdate
       (import ./modules/private/hosts.example.nix)
       (if builtins.pathExists "${private}/hosts.nix" then import "${private}/hosts.nix" else { });
@@ -108,7 +115,7 @@
         system = "x86_64-linux";
         # pkgs-unstable: mautrix-gmessages follows Google's monthly changes
         # (modules/servers/matrix.nix).
-        specialArgs = { inherit hermes-agent privateHosts pkgs-unstable; };
+        specialArgs = { inherit hermes-agent privateHosts pkgs-unstable agentSecretsDir; };
         modules = [
           ./hosts/ene-hardware.nix
           ./configuration-server.nix
@@ -119,7 +126,7 @@
           {
             nixpkgs.overlays = [ agenix.overlays.default ];
           }
-        ];
+        ] ++ agentModules "ene";
       };
 
       # Artemis telemetry server
@@ -158,7 +165,7 @@
       # Work agent server (formerly Chat)
       rook = nixpkgs.lib.nixosSystem {
         system = "x86_64-linux";
-        specialArgs = { inherit hermes-agent privateHosts; };
+        specialArgs = { inherit hermes-agent privateHosts agentSecretsDir; };
         modules = [
           ./hosts/rook-hardware.nix
           ./configuration-server.nix
@@ -170,7 +177,7 @@
           {
             nixpkgs.overlays = [ agenix.overlays.default ];
           }
-        ];
+        ] ++ agentModules "rook";
       };
 
       # Patio edge Pi (aarch64) — camera + BT fans; NOT a second HA
