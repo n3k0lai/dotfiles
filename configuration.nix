@@ -49,6 +49,7 @@ in
       # Editors
       ./modules/editors/emacs.nix
       ./modules/editors/vscode.nix
+      ./modules/core/dev-tools.nix
       ./modules/editors/claude.nix
       ./modules/editors/android.nix
       
@@ -137,8 +138,11 @@ in
   #                        Editors
   modules.editors.emacs.enable = true;
   
+  # GUI editor replaced by the desktop module from the private input
+  # (see flake.nix). The command line tools it used to carry live in
+  # modules/core/dev-tools.nix.
   modules.editors.vscode = {
-    enable = true;
+    enable = false;
     enableInsiders = false;
   };
   

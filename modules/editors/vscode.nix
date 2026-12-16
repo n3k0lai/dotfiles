@@ -19,27 +19,8 @@ in {
     # Install VSCode
     environment.systemPackages = [
       (if cfg.enableInsiders then pkgs.vscode-insiders else pkgs.vscode)
-    ] ++ (with pkgs; [
-      # Emacs Lisp language server support
-      eask-cli          # Emacs Lisp development tool & language server
-      emacs             # Emacs interpreter for Elisp support
-      
-      # Development helper tools
-      imagemagick
-      graphicsmagick
-      file
-      tree
-      htop
-      btop
-      eza
-      bat
-      fzf
-      zoxide
-      delta
-      duf
-      ncdu
-    ]);
-    
+    ];
+
     # Environment variables for VSCode
     environment.sessionVariables = {
       # Enable Wayland for VSCode

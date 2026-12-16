@@ -89,6 +89,11 @@
           ./hardware-configuration.nix
           ./configuration.nix
           ./hosts/kiss.nix
+          # Desktop module from the private input, when it is available.
+          # Public clones without access to that input skip it.
+        ]
+        ++ nixpkgs.lib.optional (builtins.pathExists "${private}/desktop/kiss.nix") "${private}/desktop/kiss.nix"
+        ++ [
           # Discord Phoenix from the unmerged nixpkgs PR 599792; drop once it is in nixpkgs.
           ./modules/desktop/discord-phoenix.nix
           home-manager.nixosModules.home-manager
