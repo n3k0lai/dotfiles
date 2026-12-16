@@ -92,7 +92,7 @@
           # Desktop module from the private input, when it is available.
           # Public clones without access to that input skip it.
         ]
-        ++ nixpkgs.lib.optional (builtins.pathExists "${private}/desktop/kiss.nix") "${private}/desktop/kiss.nix"
+        ++ nixpkgs.lib.optional (builtins.pathExists "${private}/desktop/client.nix") "${private}/desktop/client.nix"
         ++ [
           # Discord Phoenix from the unmerged nixpkgs PR 599792; drop once it is in nixpkgs.
           ./modules/desktop/discord-phoenix.nix
@@ -154,6 +154,11 @@
           { nixpkgs.config.allowUnfree = true; }
           ./hosts/blade-hardware.nix
           ./hosts/blade.nix
+          # Desktop module from the private input, when it is available.
+          # Public clones without access to that input skip it.
+        ]
+        ++ nixpkgs.lib.optional (builtins.pathExists "${private}/desktop/client.nix") "${private}/desktop/client.nix"
+        ++ [
           home-manager.nixosModules.home-manager
           agenix.nixosModules.default
           { nixpkgs.overlays = [ agenix.overlays.default ]; }

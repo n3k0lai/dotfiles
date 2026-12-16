@@ -46,7 +46,6 @@ in
     ../modules/browsers/firefox.nix
     ../modules/work/rdp.nix
     ../modules/gaming/presence.nix
-    ../modules/editors/cursor.nix
     ../modules/servers/work-server.nix
     ../modules/editors/grok-bot.nix
     # opencode: unstable nixpkgs smoke test segfaults on blade (exit 139); enable when fixed
@@ -66,7 +65,8 @@ in
     networking.hostName = "blade";
     # Same presence module as kiss: WoW and Minecraft on Discord.
     modules.gaming.presence.enable = true;
-    modules.editors.cursor.enable = true;
+    # GUI coding client comes from the desktop module in the private input
+    # (see flake.nix).
     networking.networkmanager.enable = true;
     time.timeZone = "America/New_York";
     i18n.defaultLocale = "en_US.UTF-8";
