@@ -52,11 +52,11 @@
 
 stdenv.mkDerivation rec {
   pname = "grok-bot";
-  version = "1.0.1";
+  version = "1.12.1";
 
   src = fetchurl {
-    url = "https://downloads.cursor.com/grokbot/stable/7eb488cd12ea2e65065a6b227f3ab49160b618bd/linux/x64/grok-bot_${version}_amd64.deb";
-    hash = "sha256-hghqhKmVg2uMvwncqzOr4LD954LNn6W5ikJ+3nEcwzc=";
+    url = "https://downloads.cursor.com/grokbot/stable/b7c6a05d82b157970fbf2382ac471b2de739bf00/linux/x64/grok-bot_${version}_amd64.deb";
+    hash = "sha256-QS+VvQ6yH0KGnibusr0l8W/CAqanZ+pSUdCWtc7SBwk=";
   };
 
   nativeBuildInputs = [
