@@ -68,6 +68,8 @@ in
     modules.gaming.presence.enable = true;
     # Grok Build desktop is the GUI coding client (modules/editors/editor.nix).
     modules.editors.editor.enable = true;
+    # blade runs Hyprland too, so use native Wayland for Grok Build desktop.
+    modules.editors.editor.wayland.enable = true;
     networking.networkmanager.enable = true;
     time.timeZone = "America/New_York";
     i18n.defaultLocale = "en_US.UTF-8";
@@ -220,6 +222,7 @@ in
     # Grok Bot desktop — registers blade as a machine so Ene can help debug the CMU
     # (tio /dev/obdlink, can-utils, Flipper) alongside the Forscan VM.
     modules.editors.grok-bot.enable = true;
+    modules.editors.grok-bot.wayland.enable = true;
     age.identityPaths = [ "/etc/ssh/ssh_host_ed25519_key" ];
 
     # WiFi PSKs live in KWallet from the old Plasma install (psk-flags=1).

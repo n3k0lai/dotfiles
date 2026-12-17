@@ -5,6 +5,10 @@
 # downloaded deb (SRI sha256-ImK02MqGNbSC65UtHOET4+5KpTW/QezbwqHh+L2f8s0=).
 {
   lib,
+  # Add native Wayland flags to the launcher wrapper. Off by default, so the
+  # app keeps whatever platform Electron picks (XWayland on a Wayland session
+  # unless flags are passed). Set by the module's wayland option.
+  waylandSupport ? false,
   stdenv,
   fetchurl,
   dpkg,
@@ -152,8 +156,13 @@ stdenv.mkDerivation rec {
     gappsWrapperArgs+=(
       --prefix LD_LIBRARY_PATH : "${lib.makeLibraryPath [ libglvnd libGL ]}:/run/opengl-driver/lib"
       --set __EGL_VENDOR_LIBRARY_DIRS /run/opengl-driver/share/glvnd/egl_vendor.d
-      --add-flags "--ozone-platform=wayland --enable-features=WaylandLinuxDrmSyncobj"
     )
+  '' + lib.optionalString waylandSupport ''
+      # Force native Wayland instead of XWayland. The X11 libraries stay in
+      # buildInputs so XWayland remains available as a fallback.
+      gappsWrapperArgs+=(
+        --add-flags "--ozone-platform=wayland --enable-features=WaylandLinuxDrmSyncobj,WaylandWindowDecorations --enable-wayland-ime --wayland-text-input-version=3"
+      )
   '';
 
   postFixup = ''

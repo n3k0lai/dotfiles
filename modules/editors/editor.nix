@@ -3,8 +3,9 @@
 # hosts, kiss and blade.
 #
 # Usage: import this module and set modules.editors.editor.enable = true.
-#   - Grok Build desktop is installed from modules/editors/editor/package.nix,
-#     with Wayland flags in the package.
+#   - Grok Build desktop is installed from modules/editors/editor/package.nix.
+#   - modules.editors.editor.wayland.enable = true adds native Wayland flags
+#     to the launcher wrapper (off by default).
 #   - modules.editors.cursor.enable is forced off where that option is
 #     declared (kiss still imports modules/editors/cursor.nix; blade no
 #     longer does). This removes pkgs.code-cursor.
@@ -20,12 +21,13 @@
 
 let
   cfg = config.modules.editors.editor;
-  grok-build = pkgs.callPackage ./editor/package.nix { };
+  grok-build = pkgs.callPackage ./editor/package.nix { waylandSupport = cfg.wayland.enable; };
   hasOption = path: lib.hasAttrByPath path options;
 in
 {
   options.modules.editors.editor = {
     enable = lib.mkEnableOption "Grok Build desktop as the main GUI coding client";
+    wayland.enable = lib.mkEnableOption "native Wayland for Grok Build desktop (ozone Wayland platform, Wayland window decorations and Wayland IME)";
   };
 
   config = lib.mkIf cfg.enable (lib.mkMerge [
