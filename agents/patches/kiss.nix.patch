@@ -1,0 +1,10 @@
+--- a/hosts/kiss.nix	2026-12-16 01:00:00.433105912 -0500
++++ b/hosts/kiss.nix	2026-12-16 01:00:00.433105912 -0500
+@@ -70,7 +70,6 @@
+     # Agenix CLI for managing encrypted secrets
+     environment.systemPackages = with pkgs; [
+       agenix
+-      zed-editor
+       bubblewrap # grok --sandbox (interns layer)
+       # Qt6 dependencies for PrismLauncher
+       qt6.qtwayland

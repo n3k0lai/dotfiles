@@ -48,6 +48,7 @@ in
     ../modules/gaming/presence.nix
     ../modules/servers/work-server.nix
     ../modules/editors/grok-bot.nix
+    ../modules/editors/editor.nix
     # opencode: unstable nixpkgs smoke test segfaults on blade (exit 139); enable when fixed
     # ../modules/editors/opencode.nix
   ];
@@ -65,8 +66,8 @@ in
     networking.hostName = "blade";
     # Same presence module as kiss: WoW and Minecraft on Discord.
     modules.gaming.presence.enable = true;
-    # GUI coding client comes from the desktop module in the private input
-    # (see flake.nix).
+    # Grok Build desktop is the GUI coding client (modules/editors/editor.nix).
+    modules.editors.editor.enable = true;
     networking.networkmanager.enable = true;
     time.timeZone = "America/New_York";
     i18n.defaultLocale = "en_US.UTF-8";
