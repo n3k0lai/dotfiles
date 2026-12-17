@@ -142,6 +142,10 @@ in
   # GUI editor replaced by Grok Build desktop (modules/editors/editor.nix).
   # The command line tools it used to carry live in modules/core/dev-tools.nix.
   modules.editors.editor.enable = true;
+  # kiss runs Hyprland, so launch both xAI desktop apps as native Wayland
+  # clients instead of through XWayland.
+  modules.editors.editor.wayland.enable = true;
+  modules.editors.grok-bot.wayland.enable = true;
 
   modules.editors.vscode = {
     enable = false;
