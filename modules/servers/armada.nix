@@ -4,9 +4,26 @@
 # Both listeners bind the tailnet address only, and the firewall opens their
 # ports on tailscale0 only. Nothing new is opened on the public interface.
 #
+# HTTPS for Quest 2 WebXR (navigator.xr needs a secure context) and WSS for
+# /ws/world: tailscale serve, the same pattern as fdroid-repo.nix. tailscaled
+# terminates TLS with the tailnet certificate for <host>.<tailnet>.ts.net and
+# reverse-proxies HTTP plus WebSocket upgrades to the Armada bay. Serve answers
+# on the tailnet address only.
+#
+#   https://<host>.<tailnet>.ts.net:8443/
+#   wss://<host>.<tailnet>.ts.net:8443/ws/world
+#
+# The HTTPS port defaults to 8443, not 443. On ene, fdroid-repo already mounts
+# /fdroid/repo and /fdroid/archive on tailscale serve :443, and a root proxy
+# on that same HTTPS port replaces the other path handlers. 8443 is a separate
+# tailscale serve listener, so the F-Droid mounts stay put. Quest 2 Browser
+# treats https://...:8443 as a secure context. Set https.port = 443 only on a
+# host where nothing else is mounted on serve :443.
+#
 # Enable from hosts/ene.nix (not done by this module):
 #   imports: ../modules/servers/armada.nix
 #   services.armada.enable = true;
+# HTTPS is on whenever the module is enabled (https.enable defaults to true).
 #
 # Heartbeat bearer token: a file, never an inline value. Point
 # services.armada.tokenFile at an agenix secret (config.age.secrets.<name>.path)
@@ -17,6 +34,18 @@
 
 let
   cfg = config.services.armada;
+
+  tailscale = "${config.services.tailscale.package}/bin/tailscale";
+
+  # The bay binds the tailnet address, not loopback, so serve proxies there.
+  httpsTarget =
+    let
+      host =
+        if lib.hasInfix ":" cfg.bindAddress then "[${cfg.bindAddress}]" else cfg.bindAddress;
+    in
+    "http://${host}:${toString cfg.armadaPort}";
+
+  httpsPort = toString cfg.https.port;
 
   # Prefer the heartbeat collector once it is deployed into collectorDir
   # (armada-collector binary, collector.py, or server.py). Until then, keep
@@ -199,15 +228,42 @@ in
     openFirewall = lib.mkOption {
       type = lib.types.bool;
       default = true;
-      description = "Open armadaPort and gameIdeaPort on tailscale0 only.";
+      description = "Open armadaPort and gameIdeaPort, and https.port when HTTPS is enabled, on tailscale0 only.";
+    };
+
+    https = {
+      enable = lib.mkOption {
+        type = lib.types.bool;
+        default = true;
+        description = ''
+          Publish the Armada bay over tailscale serve HTTPS, enabled by default.
+          Quest 2 Browser needs this trusted HTTPS origin for WebXR, and the same
+          origin serves WSS for /ws/world. Tailscale serve forwards WebSocket
+          upgrades. Traffic stays on the tailnet.
+        '';
+      };
+
+      port = lib.mkOption {
+        type = lib.types.port;
+        default = 8443;
+        description = ''
+          tailscale serve HTTPS port for the Armada bay.
+          Default 8443 so a root proxy does not replace the F-Droid path mounts
+          on ene's tailscale serve :443. Use 443 only when that port has no other
+          serve handlers.
+        '';
+      };
     };
   };
 
   config = lib.mkIf cfg.enable {
-    networking.firewall.interfaces."tailscale0".allowedTCPPorts = lib.mkIf cfg.openFirewall [
-      cfg.armadaPort
-      cfg.gameIdeaPort
-    ];
+    networking.firewall.interfaces."tailscale0".allowedTCPPorts = lib.mkIf cfg.openFirewall (
+      [
+        cfg.armadaPort
+        cfg.gameIdeaPort
+      ]
+      ++ lib.optional cfg.https.enable cfg.https.port
+    );
 
     systemd.services.armada-bay = {
       description = "Armada bay site and tailnet heartbeat collector";
@@ -253,6 +309,32 @@ in
         RestartSec = 5;
         User = cfg.user;
         Group = cfg.group;
+      };
+    };
+
+    # tailscale serve: https://<host>.<tailnet>.ts.net:<https.port>/ -> Armada bay.
+    # Root proxy, so /ws/world upgrades pass through to the bay. Stop turns off
+    # only this HTTPS port; never `tailscale serve reset`, which would wipe the
+    # F-Droid mounts on :443.
+    systemd.services.armada-https = lib.mkIf cfg.https.enable {
+      description = "Tailscale Serve: Armada HTTPS and WSS on the tailnet (Quest 2 WebXR)";
+      after = [
+        "tailscaled.service"
+        "network-online.target"
+        "armada-bay.service"
+      ];
+      wants = [
+        "tailscaled.service"
+        "network-online.target"
+      ];
+      wantedBy = [ "multi-user.target" ];
+      serviceConfig = {
+        Type = "oneshot";
+        RemainAfterExit = true;
+        Restart = "on-failure"; # tailscaled may not be logged in yet at boot
+        RestartSec = 20;
+        ExecStart = "${tailscale} serve --bg --https=${httpsPort} ${httpsTarget}";
+        ExecStop = "-${tailscale} serve --https=${httpsPort} off";
       };
     };
   };
