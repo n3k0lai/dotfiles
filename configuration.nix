@@ -171,6 +171,12 @@ in
   # modules.desktop.sddm.enable = true;  # Replaced by greetd
   modules.desktop.greetd.enable = true;
 
+  # GNOME Keyring provides the freedesktop Secret Service used by desktop
+  # apps (Discord Phoenix, Grok Build desktop) on Hyprland.
+  services.gnome.gnome-keyring.enable = true;
+  security.pam.services.greetd.enableGnomeKeyring = true;
+  security.pam.services.login.enableGnomeKeyring = true;
+
   ##################################################################################
   #                        Work
   modules.work.slack.enable = true;

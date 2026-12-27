@@ -152,7 +152,7 @@ stdenv.mkDerivation rec {
     gappsWrapperArgs+=(
       --prefix LD_LIBRARY_PATH : "${lib.makeLibraryPath [ libglvnd libGL ]}:/run/opengl-driver/lib"
       --set __EGL_VENDOR_LIBRARY_DIRS /run/opengl-driver/share/glvnd/egl_vendor.d
-      --add-flags "--ozone-platform=wayland --enable-features=WaylandLinuxDrmSyncobj"
+      --add-flags "--ozone-platform=wayland --enable-features=WaylandLinuxDrmSyncobj --password-store=gnome-libsecret"
     )
   '';
 
