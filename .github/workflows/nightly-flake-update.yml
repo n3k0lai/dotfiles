@@ -1,0 +1,206 @@
+name: Nightly flake.lock update
+
+"on":
+  schedule:
+    # 05:00 UTC (~midnight US Eastern depending on DST)
+    - cron: "0 5 * * *"
+  workflow_dispatch:
+    inputs:
+      input:
+        description: "Flake input to update: 'all' rolling inputs or one input name"
+        required: false
+        default: "all"
+        type: string
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+concurrency:
+  group: nightly-flake-update
+  cancel-in-progress: false
+
+env:
+  BRANCH: auto/flake-update
+  GH_TOKEN: ${{ github.token }}
+  REPO: ${{ github.repository }}
+  RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+
+jobs:
+  update-flake-lock:
+    name: Update flake.lock and check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out master
+        uses: actions/checkout@v4
+        with:
+          ref: master
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Nix
+        uses: cachix/install-nix-action@v30
+        with:
+          github_access_token: ${{ secrets.GITHUB_TOKEN }}
+          extra_nix_config: |
+            experimental-features = nix-command flakes
+
+      - name: Prepare rolling flake-update branch
+        id: prepare
+        env:
+          REQUESTED_INPUT: ${{ inputs.input }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          if [ -n "${REQUESTED_INPUT:-}" ] && [ "${REQUESTED_INPUT}" != "all" ]; then
+            if python3 scripts/flake_update_helper.py rolling-inputs | grep -Fxq -- "$REQUESTED_INPUT"; then
+              echo "Selected single rolling input: $REQUESTED_INPUT"
+              printf '%s\n' "$REQUESTED_INPUT" > /tmp/flake-inputs.txt
+            else
+              echo "::error::input '$REQUESTED_INPUT' is not a rolling flake.nix input"
+              python3 scripts/flake_update_helper.py pinned-inputs >&2 || true
+              exit 1
+            fi
+          else
+            python3 scripts/flake_update_helper.py rolling-inputs > /tmp/flake-inputs.txt
+            echo "Selected all rolling inputs:"
+            cat /tmp/flake-inputs.txt
+          fi
+
+          if git ls-remote --exit-code --heads origin "$BRANCH" >/dev/null 2>&1; then
+            git fetch origin "$BRANCH"
+            git checkout -B "$BRANCH" "origin/$BRANCH"
+            git merge --no-edit origin/master || {
+              echo "Merge with master conflicted; recreating branch from master"
+              git merge --abort || true
+              git checkout -B "$BRANCH" origin/master
+            }
+          else
+            git checkout -B "$BRANCH" origin/master
+          fi
+
+      - name: Update rolling flake.lock inputs
+        run: |
+          set -euo pipefail
+          if [ ! -s /tmp/flake-inputs.txt ]; then
+            echo "No rolling inputs selected"
+            exit 1
+          fi
+          while IFS= read -r input; do
+            [ -n "$input" ] || continue
+            echo "Updating flake input: $input"
+            nix flake lock --update-input "$input"
+          done < /tmp/flake-inputs.txt
+
+      - name: Commit and push flake.lock update
+        id: commit
+        run: |
+          set -uo pipefail
+          changed=false
+          if ! git diff --quiet -- flake.lock; then
+            git add flake.lock
+            git commit -m "flake.lock: nightly rolling input update"
+            changed=true
+          else
+            echo "flake.lock unchanged; nothing new to commit"
+          fi
+
+          has_commits=false
+          ahead=$(git rev-list --count origin/master..HEAD || echo 0)
+          if [ "$ahead" -gt 0 ]; then
+            has_commits=true
+          fi
+
+          if [ "$changed" = "true" ]; then
+            git push origin "HEAD:refs/heads/$BRANCH"
+          fi
+
+          echo "changed=$changed" >> "$GITHUB_OUTPUT"
+          echo "has_commits=$has_commits" >> "$GITHUB_OUTPUT"
+
+      - name: Open or update flake update PR
+        id: pr
+        if: steps.commit.outputs.has_commits == 'true'
+        run: |
+          set -euo pipefail
+          existing=$(gh pr list --repo "$REPO" --head "$BRANCH" --base master --state open --json number,url)
+          count=$(printf '%s' "$existing" | python3 -c 'import json,sys; print(len(json.load(sys.stdin)))')
+          if [ "$count" != "0" ]; then
+            pr_number=$(printf '%s' "$existing" | python3 -c 'import json,sys; print(json.load(sys.stdin)[0]["number"])')
+            pr_url=$(printf '%s' "$existing" | python3 -c 'import json,sys; print(json.load(sys.stdin)[0]["url"])')
+            echo "Existing PR: $pr_url"
+          else
+            pr_body="Automated nightly flake.lock update by the nightly workflow.
+
+            Base: master
+            Head: $BRANCH
+            Workflow run: $RUN_URL
+
+            Checks run on this branch with nix flake check --no-build. This PR is never auto-merged."
+            pr_url=$(gh pr create --repo "$REPO" --base master --head "$BRANCH" --title "Nightly flake.lock update" --body "$pr_body")
+            pr_number=$(gh pr view "$pr_url" --repo "$REPO" --json number --jq .number)
+            echo "Created PR: $pr_url"
+          fi
+          echo "pr_url=$pr_url" >> "$GITHUB_OUTPUT"
+          echo "pr_number=$pr_number" >> "$GITHUB_OUTPUT"
+
+      - name: Run nix flake check
+        id: check
+        if: steps.commit.outputs.has_commits == 'true'
+        run: |
+          set -uo pipefail
+          mkdir -p artifacts
+          nix flake check --no-build --no-write-lock-file --show-trace \
+            --override-input private "path:$PWD/modules/private" \
+            > artifacts/nix-check.log 2>&1
+          rc=$?
+          tail -n 120 artifacts/nix-check.log || true
+          exit "$rc"
+
+      - name: Upload failing check log
+        if: steps.check.outcome == 'failure'
+        uses: actions/upload-artifact@v4
+        with:
+          name: nix-check-log
+          path: artifacts/nix-check.log
+          if-no-files-found: ignore
+
+      - name: Open or update intern fix issue
+        if: steps.check.outcome == 'failure'
+        env:
+          PR_URL: ${{ steps.pr.outputs.pr_url }}
+        run: |
+          set -euo pipefail
+          python3 scripts/flake_update_helper.py build-issue \
+            --pr-branch "$BRANCH" \
+            --pr-url "$PR_URL" \
+            --run-url "$RUN_URL" \
+            --log-file artifacts/nix-check.log > /tmp/fix-issue.md
+          title=$(python3 scripts/flake_update_helper.py issue-title --pr-branch "$BRANCH")
+          existing=$(gh issue list --repo "$REPO" --state open --label "intern:ready" --limit 100 --json number,title \
+            | python3 -c 'import json,sys; t=sys.argv[1]; print(next((str(i["number"]) for i in json.load(sys.stdin) if i["title"] == t), ""))' "$title")
+          if [ -n "$existing" ]; then
+            echo "Updating existing fix issue #$existing"
+            gh issue comment "$existing" --repo "$REPO" --body-file /tmp/fix-issue.md
+          else
+            has_milestone=$(gh api "repos/$REPO/milestones?state=all" --jq 'map(select(.title == "v3.4.1")) | length')
+            if [ "$has_milestone" != "0" ]; then
+              gh issue create --repo "$REPO" --title "$title" --body-file /tmp/fix-issue.md --label "intern:ready" --milestone "v3.4.1"
+            else
+              gh issue create --repo "$REPO" --title "$title" --body-file /tmp/fix-issue.md --label "intern:ready"
+            fi
+          fi
+
+      - name: Scan temporary workaround TODOs
+        if: steps.check.outcome == 'success'
+        run: |
+          set -euo pipefail
+          python3 scripts/flake_update_helper.py scan-todos --strict
