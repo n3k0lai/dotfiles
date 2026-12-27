@@ -176,6 +176,10 @@ in
   services.gnome.gnome-keyring.enable = true;
   security.pam.services.greetd.enableGnomeKeyring = true;
   security.pam.services.login.enableGnomeKeyring = true;
+  # gnome-keyring turns on the GCR SSH agent by default, which conflicts with
+  # programs.ssh.startAgent above. Keep the existing ssh-agent and use the
+  # keyring only for the Secret Service.
+  services.gnome.gcr-ssh-agent.enable = false;
 
   ##################################################################################
   #                        Work
