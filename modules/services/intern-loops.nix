@@ -34,7 +34,7 @@
 # Cutover from the shared box tmux loops
 #   1. On rook (or ene), install the loop binaries under
 #      `/var/lib/intern-loops/bin/` (or set monitorPath/feedPath), and create
-      the runtime environment file holding its credentials.
+#      the runtime environment file holding its credentials.
 #   2. Enable the module in hosts/rook.nix or hosts/ene.nix:
 #        services.internLoops = {
 #          enable = true;
