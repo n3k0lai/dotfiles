@@ -42,6 +42,8 @@
     ./users/nicho.nix
     # Grok Bot agent accounts (opt-in per host via modules.users.grokbot)
     ./users/grokbot.nix
+    # Durable intern control loops (opt-in per host via services.internLoops.enable)
+    ./modules/services/intern-loops.nix
     # fish functions (incl. grok.fish) + conf.d for nicho
     ./bin/default.nix
   ];
